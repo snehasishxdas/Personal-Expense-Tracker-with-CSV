@@ -1,0 +1,14 @@
+"""Vercel Python serverless entrypoint for the Personal Expense Tracker API."""
+
+from pathlib import Path
+import sys
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from web_app import ExpenseRequestHandler
+
+
+class handler(ExpenseRequestHandler):
+    """Vercel-compatible BaseHTTPRequestHandler delegating to ExpenseRequestHandler."""

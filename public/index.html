@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Expense Tracker · CSV Dashboard</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">₹</div>
+        <div>
+          <p class="eyebrow">Python + CSV Persistent Ledger</p>
+          <h1>Personal Expense Tracker</h1>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="csv-badge" id="storageBadge" title="Backed directly by expenses.csv">
+          <span class="dot"></span>
+          <span id="storageBadgeText">expenses.csv synced</span>
+        </span>
+        <a class="btn btn-secondary" id="downloadCsvBtn" href="/api/expenses.csv" download="expenses.csv">
+          Download CSV
+        </a>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="Summary metrics">
+      <article class="kpi-card kpi-primary">
+        <span class="kpi-label">Grand Total</span>
+        <strong class="kpi-value" id="grandTotal">₹0.00</strong>
+        <span class="kpi-sub" id="totalCount">0 recorded expenses</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Filtered Total</span>
+        <strong class="kpi-value" id="filteredTotal">₹0.00</strong>
+        <span class="kpi-sub" id="filteredCount">Showing all expenses</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Biggest Single Expense</span>
+        <strong class="kpi-value" id="biggestAmount">—</strong>
+        <span class="kpi-sub" id="biggestMeta">No entries yet</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Top Category</span>
+        <strong class="kpi-value" id="topCategory">—</strong>
+        <span class="kpi-sub" id="topCategoryShare">No entries yet</span>
+      </article>
+    </section>
+
+    <main class="main-grid">
+      <section class="left-column">
+        <div class="card">
+          <div class="card-header">
+            <h2>Add Expense</h2>
+            <span class="muted">Validates immediately &amp; saves to CSV</span>
+          </div>
+
+          <form id="expenseForm" class="expense-form" novalidate>
+            <div class="form-row">
+              <div class="field">
+                <label for="dateInput">Date</label>
+                <input type="date" id="dateInput" name="date" required />
+              </div>
+
+              <div class="field">
+                <label for="categoryInput">Category</label>
+                <select id="categoryInput" name="category" required>
+                  <option value="Food">Food</option>
+                  <option value="Travel">Travel</option>
+                  <option value="Study">Study</option>
+                  <option value="Bills">Bills</option>
+                  <option value="Fun">Fun</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="descriptionInput">Description</label>
+              <input
+                type="text"
+                id="descriptionInput"
+                name="description"
+                placeholder="e.g., Cafeteria lunch or Metro card top-up"
+                maxlength="120"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="amountInput">Amount (₹)</label>
+              <input
+                type="number"
+                id="amountInput"
+                name="amount"
+                placeholder="0.00"
+                step="0.01"
+                min="0.01"
+                required
+              />
+            </div>
+
+            <div id="formFeedback" class="form-feedback" role="status" aria-live="polite"></div>
+
+            <button type="submit" class="btn btn-primary btn-full" id="submitBtn">
+              Save Expense to CSV
+            </button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Spending by Category</h2>
+            <span class="muted" id="breakdownScope">All time</span>
+          </div>
+
+          <div class="breakdown-layout">
+            <div class="donut-wrap">
+              <svg id="donutChart" viewBox="0 0 160 160" class="donut-svg" aria-label="Category spending chart">
+                <circle cx="80" cy="80" r="56" class="donut-track"></circle>
+                <g id="donutSegments"></g>
+              </svg>
+              <div class="donut-center">
+                <span class="donut-center-label">Total</span>
+                <strong id="donutTotal">₹0</strong>
+              </div>
+            </div>
+
+            <div id="categoryBars" class="category-bars"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="right-column">
+        <div class="card table-card">
+          <div class="card-header table-header">
+            <div>
+              <h2>Expense Ledger</h2>
+              <span class="muted">Filter by category, month (YYYY-MM), or description</span>
+            </div>
+            <button type="button" class="btn btn-ghost" id="clearFiltersBtn">Reset Filters</button>
+          </div>
+
+          <div class="filters-bar">
+            <div class="field">
+              <label for="filterCategory">Category</label>
+              <select id="filterCategory">
+                <option value="">All categories</option>
+                <option value="Food">Food</option>
+                <option value="Travel">Travel</option>
+                <option value="Study">Study</option>
+                <option value="Bills">Bills</option>
+                <option value="Fun">Fun</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="filterMonth">Month (YYYY-MM)</label>
+              <select id="filterMonth">
+                <option value="">All months</option>
+              </select>
+            </div>
+
+            <div class="field search-field">
+              <label for="searchInput">Search description</label>
+              <input type="search" id="searchInput" placeholder="Filter rows by keyword..." />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="expense-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Category</th>
+                  <th>Description</th>
+                  <th class="num-col">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="expenseTableBody">
+                <tr>
+                  <td colspan="4" class="empty-state">Loading expenses...</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="3" id="tableFooterLabel">Total</td>
+                  <td class="num-col" id="tableFooterTotal">₹0.00</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

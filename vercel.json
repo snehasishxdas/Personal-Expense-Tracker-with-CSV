@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/**/*.py": {
+      "excludeFiles": "{public/**,test_*.py,*.pdf,__pycache__/**}"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/expenses.csv", "destination": "/api/index?route=csv" },
+    { "source": "/api/expenses", "destination": "/api/index?route=expenses" }
+  ]
+}
